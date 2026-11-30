@@ -3,6 +3,79 @@ from dataclasses import dataclass, field
 from drafter import *
 
 
+# Website appearance
+# The "water" theme gives the site a dark base. The CSS below adds
+# GameDay's blue and teal sports-dashboard colors.
+set_website_title("GameDay Stats")
+set_website_style("water")
+
+add_website_css("""
+body {
+    background:
+        radial-gradient(circle at 10% 10%, rgba(25, 105, 190, 0.22), transparent 32%),
+        radial-gradient(circle at 90% 85%, rgba(0, 190, 170, 0.14), transparent 30%),
+        #101827;
+}
+
+h1 {
+    color: #67b7ff;
+    font-size: 2.35em;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+}
+
+h2, h3 {
+    color: #8bd3ff;
+    font-weight: 700;
+}
+
+/* Dashboard-style statistic cards */
+h2 {
+    background: linear-gradient(135deg, rgba(28, 58, 88, 0.96), rgba(20, 42, 65, 0.96));
+    border: 1px solid rgba(103, 183, 255, 0.28);
+    border-left: 4px solid #08a6a6;
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-top: 14px;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.18);
+}
+
+button {
+    background: linear-gradient(135deg, #1677d2, #08a6a6);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
+    margin: 6px 5px 6px 0;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0, 130, 210, 0.22);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+button:hover {
+    background: linear-gradient(135deg, #258be8, #10bdb0);
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px rgba(0, 160, 220, 0.3);
+}
+
+input, select {
+    border: 1px solid #38516b;
+    border-radius: 8px;
+    padding: 9px;
+    background-color: #1c2a3b;
+    color: #f4f8fc;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #30465d;
+    margin: 18px 0;
+}
+""")
+
+
+
 # Website information
 set_site_information(
     author="Kaitlyn O'Brien",
@@ -58,17 +131,59 @@ def find_player(state: State, player_id: int) -> Player | None:
 
 @route
 def index(state: State) -> Page:
-    """Display the home page."""
+    """Display the home page and live team dashboard."""
+    # Calculate the number of players, games, and sports represented.
+    player_count = len(state.players)
+    total_games = 0
+    sports_count = 0
+    sports_seen = []
+
+    for player in state.players:
+        total_games += player.games_played
+        if player.sport not in sports_seen:
+            sports_seen.append(player.sport)
+
+    sports_count = len(sports_seen)
+
+    # Find the player who has played the most games.
+    most_active_name = "No players yet"
+    most_active_games = 0
+    if player_count > 0:
+        most_active = state.players[0]
+        for player in state.players:
+            if player.games_played > most_active.games_played:
+                most_active = player
+        most_active_name = most_active.name
+        most_active_games = most_active.games_played
+
     return Page(state, [
-        Header("GameDay Stats"),
-        Text("Sports Statistics Tracker"),
+        Header("🏆 GameDay Stats"),
+        Text("YOUR TEAM. YOUR NUMBERS. YOUR GAME."),
+        Text("Track performance. Compare players. Celebrate progress."),
+        HorizontalRule(),
         Text(state.message),
-        Header("Team: " + state.team_name),
+        Header("🏅 Team: " + state.team_name),
+        Text("YOUR TEAM AT A GLANCE"),
+
+        # These live summary cards update whenever the homepage is opened.
+        Header("👥 " + str(player_count)),
+        Text("PLAYERS ON ROSTER"),
+        Header("🏟️ " + str(total_games)),
+        Text("TOTAL GAMES PLAYED"),
+        Header("📊 " + str(sports_count)),
+        Text("SPORTS TRACKED"),
+        Header("🔥 " + most_active_name),
+        Text("MOST ACTIVE PLAYER — " + str(most_active_games) + " GAMES PLAYED"),
+
+        HorizontalRule(),
+        Text("QUICK ACTIONS"),
         Button("Change Team Name", "update_team"),
         Button("Add Player", "add_player"),
         Button("View Team Roster", "view_players"),
         Button("View Statistics", "view_stats"),
-        Button("Leaderboard", "leaderboard")
+        Button("Leaderboard", "leaderboard"),
+        HorizontalRule(),
+        Text("GAME ON. KEEP TRACKING YOUR PROGRESS.")
     ])
 
 
@@ -437,4 +552,3 @@ def leaderboard(state: State,
 
 if __name__ == "__main__":
     start_server(State())
-
